@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pokémon Akinator - Teste</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; }
+        .container { background: #f0f0f0; padding: 20px; border-radius: 10px; }
+        button { padding: 10px 20px; margin: 5px; border: none; border-radius: 5px; cursor: pointer; }
+        .yes { background: #4CAF50; color: white; }
+        .no { background: #f44336; color: white; }
+        .start { background: #2196F3; color: white; }
+        .question { background: white; padding: 15px; margin: 10px 0; border-radius: 5px; }
+        .guess { background: #e8f5e8; padding: 15px; margin: 10px 0; border-radius: 5px; }
+        .pokemon-name { font-size: 24px; font-weight: bold; color: #2e7d32; }
+        #log { background: #333; color: #0f0; padding: 10px; margin: 10px 0; border-radius: 5px; font-family: monospace; max-height: 200px; overflow-y: auto; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔮 Pokémon Akinator - Teste</h1>
+        <p>Pense em um Pokémon da 3ª geração e eu tentarei adivinhar!</p>
+        
+        <div id="game-area">
+            <button id="start-btn" class="start" onclick="startGame()">Começar Jogo</button>
+            <button onclick="testDatabase()">Testar Database</button>
+        </div>
+        
+        <div id="question-area" style="display:none;">
+            <div class="question">
+                <h3 id="question-text"></h3>
+                <p><small>Pokémon restantes: <span id="remaining-count"></span></small></p>
+            </div>
+            <button class="yes" onclick="answerQuestion('yes')">Sim</button>
+            <button class="no" onclick="answerQuestion('no')">Não</button>
+        </div>
+        
+        <div id="guess-area" style="display:none;">
+            <div class="guess">
+                <h3>Eu acho que é...</h3>
+                <div class="pokemon-name" id="pokemon-guess"></div>
+                <p>Acertei?</p>
+            </div>
+            <button class="yes" onclick="showResult('Parabéns! Acertei! 🎉')">Sim!</button>
+            <button class="no" onclick="showResult('Ops! Errei dessa vez! 😅')">Não</button>
+        </div>
+        
+        <div id="result-area" style="display:none;">
+            <h3 id="result-message"></h3>
+            <button class="start" onclick="resetGame()">Jogar Novamente</button>
+        </div>
+        
+        <div id="log"></div>
+    </div>
+
+    <script>
+        let currentQuestion = null;
+        let questionCount = 0;
+
+        function log(message) {
+            const logDiv = document.getElementById('log');
+            logDiv.innerHTML += new Date().toLocaleTimeString() + ': ' + message + '<br>';
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        async function testDatabase() {
+            try {
+                log('Testando conexão com database...');
+                const response = await fetch('/api_test.php?action=test');
+                const data = await response.json();
+                log('Database OK: ' + JSON.stringify(data));
+            } catch (error) {
+                log('Erro no database: ' + error.message);
+            }
+        }
+
+        async function startGame() {
+            try {
+                log('Iniciando novo jogo...');
+                const response = await fetch('/api_test.php?action=start');
+                const data = await response.json();
+                
+                if (data.type === 'question') {
+                    showQuestion(data);
+                    log('Primeira pergunta carregada');
+                } else {
+                    log('Erro ao iniciar: ' + JSON.stringify(data));
+                }
+            } catch (error) {
+                log('Erro ao iniciar jogo: ' + error.message);
+            }
+        }
+
+        async function answerQuestion(answer) {
+            try {
+                log('Respondendo: ' + answer);
+                const response = await fetch('/api_test.php?action=answer', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        questionId: currentQuestion.id,
+                        answer: answer
+                    })
+                });
+
+                const data = await response.json();
+                log('Resposta recebida: ' + JSON.stringify(data));
+
+                if (data.type === 'question') {
+                    showQuestion(data);
+                } else if (data.type === 'guess') {
+                    showGuess(data);
+                } else {
+                    log('Erro: ' + JSON.stringify(data));
+                }
+            } catch (error) {
+                log('Erro ao processar resposta: ' + error.message);
+            }
+        }
+
+        function showQuestion(data) {
+            currentQuestion = data;
+            questionCount++;
+            
+            document.getElementById('question-text').textContent = data.text;
+            document.getElementById('remaining-count').textContent = data.remaining || '?';
+            
+            document.getElementById('game-area').style.display = 'none';
+            document.getElementById('question-area').style.display = 'block';
+            document.getElementById('guess-area').style.display = 'none';
+            document.getElementById('result-area').style.display = 'none';
+        }
+
+        function showGuess(data) {
+            document.getElementById('pokemon-guess').textContent = data.pokemon;
+            
+            document.getElementById('question-area').style.display = 'none';
+            document.getElementById('guess-area').style.display = 'block';
+        }
+
+        function showResult(message) {
+            document.getElementById('result-message').textContent = message;
+            
+            document.getElementById('guess-area').style.display = 'none';
+            document.getElementById('result-area').style.display = 'block';
+        }
+
+        function resetGame() {
+            questionCount = 0;
+            currentQuestion = null;
+            
+            document.getElementById('game-area').style.display = 'block';
+            document.getElementById('question-area').style.display = 'none';
+            document.getElementById('guess-area').style.display = 'none';
+            document.getElementById('result-area').style.display = 'none';
+            
+            log('Jogo resetado');
+        }
+
+        // Test database on load
+        window.onload = function() {
+            log('Página carregada - Pokémon Akinator pronto!');
+            testDatabase();
+        };
+    </script>
+</body>
+</html>

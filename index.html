@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pokémon Akinator - 3ª Geração</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Courier New', monospace; 
+            background: linear-gradient(45deg, #1e3c72 0%, #2a5298 50%, #1e3c72 100%);
+            min-height: 100vh; display: flex; align-items: center; justify-content: center;
+            background-size: 400% 400%; animation: gradientShift 8s ease infinite;
+        }
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .container { 
+            background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+            border: 4px solid #2c3e50; border-radius: 15px; 
+            box-shadow: 0 0 30px rgba(0,0,0,0.5), inset 0 2px 0 rgba(255,255,255,0.3);
+            padding: 2rem; max-width: 500px; width: 90%; text-align: center;
+            position: relative; overflow: hidden;
+        }
+        .container::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 8px;
+            background: linear-gradient(90deg, #ff6b6b, #4ecdc4, #45b7d1, #96ceb4, #feca57);
+        }
+        h1 { 
+            color: #2c3e50; margin-bottom: 0.5rem; font-size: 2rem; 
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+            font-weight: bold; letter-spacing: 1px;
+        }
+        .screen { display: none; }
+        .screen.active { display: block; }
+        .btn { 
+            padding: 1rem 2rem; border: 3px solid #2c3e50; border-radius: 8px; 
+            font-size: 1.1rem; font-weight: bold; font-family: 'Courier New', monospace;
+            cursor: pointer; transition: all 0.2s ease; margin: 0.5rem;
+            text-transform: uppercase; letter-spacing: 1px;
+            box-shadow: 0 4px 0 #34495e;
+        }
+        .btn.primary { 
+            background: linear-gradient(135deg, #3498db, #2980b9); 
+            color: white; border-color: #2980b9;
+        }
+        .btn.yes { 
+            background: linear-gradient(135deg, #27ae60, #229954); 
+            color: white; border-color: #229954;
+        }
+        .btn.no { 
+            background: linear-gradient(135deg, #e74c3c, #c0392b); 
+            color: white; border-color: #c0392b;
+        }
+        .btn:hover { 
+            transform: translateY(-2px); 
+            box-shadow: 0 6px 0 #34495e, 0 8px 15px rgba(0,0,0,0.2); 
+        }
+        .btn:active { 
+            transform: translateY(2px); 
+            box-shadow: 0 2px 0 #34495e; 
+        }
+        .question-box { 
+            background: linear-gradient(135deg, #ecf0f1, #bdc3c7);
+            border: 3px solid #95a5a6; padding: 2rem; border-radius: 10px; 
+            margin: 1rem 0; box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .pokemon-name { 
+            font-size: 2.2rem; font-weight: bold; color: #e74c3c; margin: 1rem 0;
+            text-shadow: 2px 2px 0 #fff, 4px 4px 0 #c0392b;
+            text-transform: uppercase; letter-spacing: 2px;
+        }
+        .pokemon-sprite {
+            width: 150px; height: 150px; margin: 1rem auto;
+            background: radial-gradient(circle, #fff, #ecf0f1);
+            border: 4px solid #34495e; border-radius: 50%; display: flex;
+            align-items: center; justify-content: center; font-size: 4rem;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.3), inset 0 2px 4px rgba(255,255,255,0.5);
+            animation: pokemonGlow 2s ease-in-out infinite alternate;
+        }
+        @keyframes pokemonGlow {
+            from { box-shadow: 0 8px 16px rgba(0,0,0,0.3), inset 0 2px 4px rgba(255,255,255,0.5); }
+            to { box-shadow: 0 8px 20px rgba(52,152,219,0.4), inset 0 2px 4px rgba(255,255,255,0.7); }
+        }
+        .question-image {
+            width: 80px; height: 80px; margin: 1rem auto;
+            background: radial-gradient(circle, #f39c12, #e67e22);
+            border: 3px solid #d35400; border-radius: 50%; display: flex;
+            align-items: center; justify-content: center; font-size: 2rem;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        .counter { 
+            background: linear-gradient(135deg, #9b59b6, #8e44ad);
+            color: white; padding: 0.5rem 1rem; border-radius: 20px;
+            display: inline-block; margin-bottom: 1rem; font-weight: bold;
+            border: 2px solid #7d3c98; text-transform: uppercase;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.2);
+        }
+        .subtitle {
+            color: #7f8c8d; font-size: 1.1rem; margin-bottom: 2rem;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔮 POKÉMON AKINATOR</h1>
+        <p class="subtitle">Pense em um Pokémon da 3ª geração!</p>
+
+        <div id="start-screen" class="screen active">
+            <div style="font-size: 4rem; margin: 2rem 0;">⚪</div>
+            <button id="start-btn" class="btn primary">Começar</button>
+        </div>
+
+        <div id="question-screen" class="screen">
+            <div class="counter">Pergunta <span id="question-number">1</span></div>
+            <div class="question-image" id="question-icon">❓</div>
+            <div class="question-box">
+                <h2 id="question-text"></h2>
+                <p><small>Restam: <span id="remaining">0</span> possibilidades</small></p>
+            </div>
+            <button id="yes-btn" class="btn yes">Sim</button>
+            <button id="no-btn" class="btn no">Não</button>
+        </div>
+
+        <div id="guess-screen" class="screen">
+            <h2>Eu acho que é...</h2>
+            <div class="pokemon-sprite" id="pokemon-sprite">🔮</div>
+            <div class="pokemon-name" id="pokemon-guess"></div>
+            <p>Acertei?</p>
+            <button id="correct-btn" class="btn yes">Sim! 🎉</button>
+            <button id="wrong-btn" class="btn no">Não 😅</button>
+        </div>
+
+        <div id="result-screen" class="screen">
+            <h2 id="result-message"></h2>
+            <button id="play-again-btn" class="btn primary">Jogar Novamente</button>
+        </div>
+    </div>
+
+    <script>
+        let currentQuestion = null;
+        let questionCount = 0;
+
+        document.getElementById('start-btn').onclick = startGame;
+        document.getElementById('yes-btn').onclick = () => answerQuestion('yes');
+        document.getElementById('no-btn').onclick = () => answerQuestion('no');
+        document.getElementById('correct-btn').onclick = () => showResult('Ótimo! Consegui adivinhar! 🎉');
+        document.getElementById('wrong-btn').onclick = () => showResult('Ops! Dessa vez você me pegou! 😅');
+        document.getElementById('play-again-btn').onclick = resetGame;
+
+        async function startGame() {
+            try {
+                const response = await fetch('api.php?action=start');
+                const data = await response.json();
+                
+                if (data.type === 'question') {
+                    showQuestion(data);
+                } else {
+                    alert('Erro: ' + JSON.stringify(data));
+                }
+            } catch (error) {
+                alert('Erro ao conectar: ' + error.message);
+            }
+        }
+
+        async function answerQuestion(answer) {
+            try {
+                const response = await fetch('api.php?action=answer', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        questionId: currentQuestion.id,
+                        answer: answer
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.type === 'question') {
+                    showQuestion(data);
+                } else if (data.type === 'guess') {
+                    showGuess(data.pokemon);
+                } else {
+                    alert('Erro: ' + JSON.stringify(data));
+                }
+            } catch (error) {
+                alert('Erro: ' + error.message);
+            }
+        }
+
+        function showQuestion(data) {
+            currentQuestion = data;
+            questionCount++;
+            
+            document.getElementById('question-number').textContent = questionCount;
+            document.getElementById('question-text').textContent = data.text;
+            document.getElementById('remaining').textContent = data.remaining || 0;
+            
+            // Ícone baseado na pergunta
+            const questionIcon = getQuestionIcon(data.text);
+            document.getElementById('question-icon').textContent = questionIcon;
+            
+            showScreen('question');
+        }
+
+        function showGuess(pokemon) {
+            document.getElementById('pokemon-guess').textContent = pokemon;
+            
+            // Sprite do Pokémon
+            const sprite = getPokemonSprite(pokemon);
+            document.getElementById('pokemon-sprite').innerHTML = sprite;
+            
+            showScreen('guess');
+        }
+
+        function getQuestionIcon(question) {
+            const text = question.toLowerCase();
+            if (text.includes('fogo') || text.includes('fire')) return '🔥';
+            if (text.includes('água') || text.includes('water')) return '💧';
+            if (text.includes('planta') || text.includes('grass')) return '🌿';
+            if (text.includes('elétrico') || text.includes('electric')) return '⚡';
+            if (text.includes('voador') || text.includes('flying')) return '🦅';
+            if (text.includes('psíquico') || text.includes('psychic')) return '🔮';
+            if (text.includes('fantasma') || text.includes('ghost')) return '👻';
+            if (text.includes('dragão') || text.includes('dragon')) return '🐉';
+            if (text.includes('evolui') || text.includes('evolução')) return '⭐';
+            if (text.includes('lendário') || text.includes('legendary')) return '👑';
+            if (text.includes('inicial') || text.includes('starter')) return '🎯';
+            return '❓';
+        }
+
+        function getPokemonSprite(pokemon) {
+            const sprites = {
+                'Treecko': '🦎', 'Grovyle': '🦎', 'Sceptile': '🦎',
+                'Torchic': '🐤', 'Combusken': '🐓', 'Blaziken': '🔥',
+                'Mudkip': '🐸', 'Marshtomp': '🐸', 'Swampert': '🌊',
+                'Kyogre': '🐋', 'Groudon': '🦕', 'Rayquaza': '🐉',
+                'Latias': '✈️', 'Latios': '✈️', 'Jirachi': '⭐',
+                'Deoxys': '👽', 'Metagross': '🤖', 'Salamence': '🐉'
+            };
+            return sprites[pokemon] || '⚪';
+        }
+
+        function showResult(message) {
+            document.getElementById('result-message').textContent = message;
+            showScreen('result');
+        }
+
+        function showScreen(name) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(name + '-screen').classList.add('active');
+        }
+
+        function resetGame() {
+            questionCount = 0;
+            currentQuestion = null;
+            showScreen('start');
+        }
+    </script>
+</body>
+</html>
