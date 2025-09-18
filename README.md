@@ -11,21 +11,64 @@ Um jogo web que tenta adivinhar qual Pokémon da 3ª geração você está pensa
 - **Sprites e ícones** contextuais para cada Pokémon e pergunta
 - **Servidor local** rodando em http://localhost:8001
 
-## Arquitetura Atualizada v2.0
+## Arquitetura AWS Gaming v3.0
+
+### 🏗️ Arquitetura Serverless Gaming (Recomendada)
 
 ```
-┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
-│   Frontend      │    │   Backend       │    │   Database      │    │   MCP Server    │
-│   (HTML/CSS/JS) │◄──►│   (PHP)         │◄──►│   (MySQL)       │◄──►│   (Optional)    │
-├─────────────────┤    ├─────────────────┤    ├─────────────────┤    ├─────────────────┤
-│ • Interface     │    │ • API REST      │    │ • 135 Pokémon   │    │ • Extensions    │
-│ • Visual Retro  │    │ • Filtros       │    │ • 23 Perguntas  │    │ • Analytics     │
-│ • Sprites       │    │ • Algoritmo     │    │ • 3105 Respostas│    │ • Monitoring    │
-│ • Animações     │    │ • Sessões       │    │ • Índices       │    │ • AI Features   │
-│ • Ícones        │    │ • Cache         │    │ • Otimizações   │    │ • Integrations  │
-│ • Responsivo    │    │ • Multi-porta   │    │ • Performance   │    │ • Game Stats    │
-└─────────────────┘    └─────────────────┘    └─────────────────┘    └─────────────────┘
+┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
+│   CloudFront    │    │   API Gateway   │    │   Lambda        │
+│   + S3          │◄──►│   + Cognito     │◄──►│   Functions     │
+├─────────────────┤    ├─────────────────┤    ├─────────────────┤
+│ • Static Assets │    │ • REST APIs     │    │ • Game Logic    │
+│ • Sprites Cache │    │ • Auth JWT      │    │ • Session Mgmt  │
+│ • Global CDN    │    │ • Rate Limiting │    │ • Question AI   │
+└─────────────────┘    └─────────────────┘    └─────────────────┘
+                                                        │
+┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
+│   DynamoDB      │    │   DAX Cache     │    │   CloudWatch    │
+│   + Streams     │◄──►│   + ElastiCache │◄──►│   + X-Ray       │
+├─────────────────┤    ├─────────────────┤    ├─────────────────┤
+│ • Pokemon Data  │    │ • Session Cache │    │ • Monitoring    │
+│ • Game Sessions │    │ • Query Cache   │    │ • Performance   │
+│ • Player Stats  │    │ • Sub-ms Access │    │ • Error Tracking│
+└─────────────────┘    └─────────────────┘    └─────────────────┘
 ```
+
+### 📊 Schema DynamoDB Gaming
+
+**Tabela Principal: `pokemon-akinator`**
+```json
+{
+  "TableName": "pokemon-akinator",
+  "KeySchema": [
+    {"AttributeName": "PK", "KeyType": "HASH"},
+    {"AttributeName": "SK", "KeyType": "RANGE"}
+  ]
+}
+```
+
+**Padrões de Acesso:**
+```
+# Pokémon Data
+PK: POKEMON#252    SK: METADATA
+PK: POKEMON#252    SK: QUESTION#1
+
+# Game Sessions  
+PK: SESSION#uuid   SK: METADATA
+PK: SESSION#uuid   SK: TURN#001
+
+# Player Stats
+PK: PLAYER#id      SK: STATS
+PK: PLAYER#id      SK: HISTORY#2024-01
+```
+
+### ⚡ Funções Lambda Especializadas
+
+1. **`pokemon-game-engine`** - Lógica principal do jogo
+2. **`question-selector`** - Algoritmo de seleção inteligente
+3. **`session-manager`** - Gerenciamento de sessões
+4. **`stats-collector`** - Coleta de métricas de jogo
 
 ## Novidades v2.0
 
@@ -42,32 +85,22 @@ Um jogo web que tenta adivinhar qual Pokémon da 3ª geração você está pensa
 - **Animações** de glow nos sprites
 - **Visual feedback** em tempo real
 
-## MCP (Model Context Protocol) Integration
+## 🚀 Benefícios da Arquitetura Gaming
 
-### Servidores MCP Suportados:
-- **pokemon-stats**: Estatísticas avançadas e análise de jogabilidade
-- **game-analytics**: Métricas de performance e uso
-- **ai-assistant**: Melhorias de IA para algoritmo de perguntas
-- **database-optimizer**: Otimização automática de consultas
-- **visual-enhancer**: Sprites e assets dinâmicos
+**Performance:**
+- **Sub-millisecond** latency com DAX
+- **Global CDN** para sprites
+- **Auto-scaling** baseado em demanda
 
-### Configuração MCP:
-```json
-{
-  "mcpServers": {
-    "pokemon-stats": {
-      "command": "node",
-      "args": ["pokemon-stats-server.js"],
-      "env": {"DATABASE_URL": "mysql://localhost:3306/pokemon_akinator"}
-    },
-    "visual-enhancer": {
-      "command": "python",
-      "args": ["visual_server.py"],
-      "env": {"ASSETS_PATH": "./assets/sprites/"}
-    }
-  }
-}
-```
+**Escalabilidade:**
+- **Milhões de jogadores** simultâneos
+- **Zero cold start** com provisioned concurrency
+- **Multi-região** com Global Tables
+
+**Operacional:**
+- **Serverless** - zero manutenção
+- **Monitoring** automático
+- **Cost optimization** pay-per-use
 
 ## Estimativa de Custos AWS (Atualizada)
 
@@ -93,45 +126,65 @@ Um jogo web que tenta adivinhar qual Pokémon da 3ª geração você está pensa
 └─────────────────────┴──────────────┴──────────────┘
 ```
 
-### Ambiente Serverless (Recomendado):
+### Ambiente Serverless Gaming (Recomendado):
 ```
 ┌─────────────────────┬──────────────┬──────────────┐
 │ Serviço             │ Configuração │ Custo/Mês    │
 ├─────────────────────┼──────────────┼──────────────┤
 │ Lambda              │ 1M requests  │ $0.20        │
 │ API Gateway         │ 1M requests  │ $3.50        │
-│ RDS Serverless      │ Aurora MySQL │ $12.00       │
-│ S3 + CloudFront     │ Static+Assets│ $2.50        │
-│ DynamoDB (cache)    │ 25GB free    │ $0.00        │
+│ DynamoDB            │ 25GB + RCU   │ $8.00        │
+│ DAX Cache           │ t3.small     │ $45.00       │
+│ S3 + CloudFront     │ Sprites/CDN  │ $2.50        │
+│ Cognito             │ 50K MAU      │ $0.00        │
+│ CloudWatch          │ Logs/Metrics │ $5.00        │
 ├─────────────────────┼──────────────┼──────────────┤
-│ TOTAL ESTIMADO      │              │ $18.20/mês   │
+│ TOTAL GAMING        │              │ $64.20/mês   │
 └─────────────────────┴──────────────┴──────────────┘
 ```
 
-### Ambiente Gaming (Premium):
+### Ambiente Premium Gaming:
 ```
 ┌─────────────────────┬──────────────┬──────────────┐
 │ Serviço             │ Configuração │ Custo/Mês    │
 ├─────────────────────┼──────────────┼──────────────┤
-│ EC2 t3.small        │ 2 instâncias │ $34.00       │
-│ RDS MySQL t3.small  │ 100GB SSD    │ $45.00       │
-│ ElastiCache Redis   │ cache.t3.micro│ $15.00       │
-│ CloudFront Premium  │ 10GB transfer│ $8.50        │
-│ S3 (sprites HD)     │ 5GB storage  │ $1.25        │
-│ Route 53 + WAF      │ Security     │ $5.00        │
+│ Lambda Provisioned  │ 10 concurrent│ $8.40        │
+│ API Gateway         │ 5M requests  │ $17.50       │
+│ DynamoDB On-Demand  │ 100GB + WCU  │ $25.00       │
+│ DAX Multi-AZ        │ r4.large     │ $175.00      │
+│ CloudFront Premium  │ 50GB transfer│ $42.50       │
+│ Global Tables       │ 3 regions    │ $15.00       │
+│ X-Ray + Monitoring  │ Advanced     │ $12.00       │
 ├─────────────────────┼──────────────┼──────────────┤
-│ TOTAL ESTIMADO      │              │ $108.75/mês  │
+│ TOTAL PREMIUM       │              │ $295.40/mês  │
 └─────────────────────┴──────────────┴──────────────┘
 ```
 
 *Estimativas baseadas na região us-east-1 com tráfego moderado*
 
+## 🎯 Implementação por Fases
+
+**Fase 1: Core Gaming**
+- Migrar lógica PHP → Lambda
+- Implementar DynamoDB schema
+- Deploy básico com API Gateway
+
+**Fase 2: Performance**
+- Adicionar DAX cache
+- Implementar CloudFront
+- Otimizar queries DynamoDB
+
+**Fase 3: Analytics**
+- DynamoDB Streams → Analytics
+- CloudWatch dashboards
+- Player behavior tracking
+
 ## Schema do Banco
 
-### Tabelas:
-- **pokemon**: Todos os 135 Pokémon da 3ª geração com tipos e características
-- **questions**: 23 perguntas estratégicas sobre tipos e evolução  
-- **pokemon_answers**: 3105 respostas (135 × 23) linkando Pokémon às perguntas
+### DynamoDB Single Table Design:
+- **pokemon-akinator**: Tabela principal com padrão PK/SK
+- **GSI1**: Índice para queries por tipo/característica
+- **TTL**: Auto-cleanup de sessões expiradas
 
 ## Pokémon Incluídos
 
@@ -175,10 +228,17 @@ http://localhost:8000
 
 ## Tecnologias
 
+### Desenvolvimento Local:
 - **Frontend**: HTML5, CSS3, JavaScript ES6+
 - **Backend**: PHP 7+ com PDO
 - **Banco**: MySQL 5.7+ com índices otimizados
-- **Arquitetura**: API RESTful com sessões PHP
+
+### Produção AWS:
+- **Frontend**: S3 + CloudFront
+- **Backend**: Lambda + API Gateway
+- **Banco**: DynamoDB + DAX
+- **Auth**: Cognito JWT
+- **Monitoring**: CloudWatch + X-Ray
 
 ## Estrutura de Arquivos
 
